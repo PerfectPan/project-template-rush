@@ -9,7 +9,7 @@
   // with the `vite-plus` devDependency (same release train; Renovate bumps this override through the
   // custom manager in renovate.json).
   "globalOverrides": {
-    "vite@*": "npm:@voidzero-dev/vite-plus-core@1.5.0"
+    "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
   },
   "globalPeerDependencyRules": {
     "allowAny": [
