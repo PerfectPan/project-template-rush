@@ -44,11 +44,19 @@
       "groupName": "npm major"
     },
     {
-      // vite-plus and its core alias ship on the same release train; grouping keeps this PR and the
-      // vite@* global override in common/config/rush/pnpm-config.json on one branch.
-      "extends": ["packages:vitePlus"],
-      "matchPackageNames": ["vite-plus", "@voidzero-dev/vite-plus-core"],
-      "groupName": "vite-plus toolchain"
+      // Track vite-plus itself; align the vite@* global override in common/config/rush/pnpm-config.json with
+      // `npm view vite-plus@<version> dependencies` when upgrading.
+      "matchPackageNames": ["vite-plus"],
+      "groupName": "vite-plus toolchain",
+      "prBodyNotes": [
+        "Align the `vite@*` global override in `common/config/rush/pnpm-config.json` with `npm view vite-plus@<version> dependencies` before merging."
+      ]
+    },
+    {
+      // vitest and @voidzero-dev/vite-plus-core ship in lockstep with vite-plus; standalone updates drift from
+      // vite-plus's bundled versions and break strict peer checks.
+      "matchPackageNames": ["vitest", "@vitest/**", "@voidzero-dev/vite-plus-core"],
+      "enabled": false
     },
     {
       // Runtime types follow the Node LTS major pinned in .node-version.
@@ -75,16 +83,6 @@
     }
   ],
   "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Bump the vite@* global override in lockstep with the vite-plus toolchain (same release train)",
-      "managerFilePatterns": ["/^common\\/config\\/rush\\/pnpm-config\\.json$/"],
-      "matchStrings": [
-        "\"vite@\\*\":\\s*\"npm:@voidzero-dev/vite-plus-core@(?<currentValue>[^\"\\s]+)\""
-      ],
-      "depNameTemplate": "@voidzero-dev/vite-plus-core",
-      "datasourceTemplate": "npm"
-    },
     {
       "customType": "regex",
       "description": "Track the pnpm version pinned in rush.json",

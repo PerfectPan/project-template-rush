@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@scope/example",
+      "comment": "Align the vite@* override with the core bundled in vite-plus 1.6.0.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@scope/example",
+  "email": "24316656+PerfectPan@users.noreply.github.com"
+}

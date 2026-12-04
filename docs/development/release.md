@@ -126,6 +126,10 @@ and changes nothing.
   moving an exact peer is a `minor` change, since hosts pinning the old version then fail to install, so do not run
   Version Packages with `patch` for a release that carries one. Bump any package the PR left behind in the same branch
   if `ensureConsistentVersions` fails.
+- **Renovate `vite-plus` PR** (`chore(deps): update vite-plus toolchain`): every vite-plus release pins the `vite`
+  core it bundles, and the `vite@*` global override in `common/config/rush/pnpm-config.json` must name that exact
+  version. Set it from `npm view vite-plus@<version> dependencies`, run
+  `node common/scripts/install-run-rush.js update`, and push.
 - **Dependabot GitHub Actions PRs** move an action to its next major version tag (for example `actions/checkout@v7`
   to `@v8`); minor and patch releases need no PR because workflows reference the major tag. Merge them for this
   repository's own workflows (`ci.yml`, `version-packages.yml`, `publish-npm.yml`). Close PRs that touch `review.yml` or another file
