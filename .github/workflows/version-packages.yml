@@ -31,7 +31,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version: "^26.13.1"
+          node-version: "^26.15.0"
           check-latest: true
       - run: node common/scripts/install-run-rush.js install
       - name: Set a Git identity for rush version
