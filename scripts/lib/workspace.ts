@@ -1,9 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Rush accepts comments in its JSON files; these scripts use JSON.parse, so keep rush.json and
 // version-policies.json free of comments.
-export const LOCKFILE = "common/config/rush/pnpm-lock.yaml";
+const LOCKFILE = "common/config/rush/pnpm-lock.yaml";
 export const CHANGES_DIRECTORY = "common/changes";
 
 export interface RushProject {
@@ -26,6 +27,14 @@ export interface PackageManifest {
   files?: string[];
   publishConfig?: { access?: string };
   repository?: string | { url?: string };
+}
+
+export function repoRoot(): string {
+  return execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+}
+
+export function git(root: string, ...args: string[]): string {
+  return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 }
 
 export function readJson<T>(root: string, path: string): T {
@@ -65,11 +74,11 @@ export function isChangeFile(path: string): boolean {
   return path.startsWith(`${CHANGES_DIRECTORY}/`) && path.endsWith(".json");
 }
 
-export function repositoryUrl(manifest: PackageManifest): string | undefined {
+function repositoryUrl(manifest: PackageManifest): string | undefined {
   return typeof manifest.repository === "string" ? manifest.repository : manifest.repository?.url;
 }
 
-export function identifiesRepository(url: string | undefined, repository: string): boolean {
+function identifiesRepository(url: string | undefined, repository: string): boolean {
   return [
     `git+https://github.com/${repository}.git`,
     `https://github.com/${repository}.git`,

@@ -1,22 +1,25 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
 
-import { CHANGES_DIRECTORY, isChangeFile, isPublished, isShippedChange, readProjects } from "./lib/workspace.ts";
+import {
+  CHANGES_DIRECTORY,
+  git,
+  isChangeFile,
+  isPublished,
+  isShippedChange,
+  readProjects,
+  repoRoot
+} from "./lib/workspace.ts";
 
 const TYPES = ["major", "minor", "patch", "none"];
 const USAGE = `usage:
   node scripts/release-intent.ts check [--base <ref>]
   node scripts/release-intent.ts add --type <${TYPES.join("|")}> --message "<text>" [--package <name>]`;
 
-const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+const root = repoRoot();
 const projects = readProjects(root);
-
-function git(...args: string[]): string {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
-}
 
 function fail(message: string): never {
   console.error(`release-intent: ${message}`);
@@ -24,8 +27,8 @@ function fail(message: string): never {
 }
 
 function check(base: string | undefined): void {
-  const from = base ?? git("merge-base", "origin/main", "HEAD");
-  const changed = git("diff", "--name-only", `${from}...HEAD`).split("\n").filter(Boolean);
+  const from = base ?? git(root, "merge-base", "origin/main", "HEAD");
+  const changed = git(root, "diff", "--name-only", `${from}...HEAD`).split("\n").filter(Boolean);
   const shipped = changed.filter((path) => isShippedChange(path, projects));
   const changeFiles = changed.filter(isChangeFile);
   if (shipped.length === 0) {
@@ -60,14 +63,14 @@ function add(type: string | undefined, message: string | undefined, packageName:
   if (target === undefined || !published.includes(target)) {
     fail(`--package must be one of ${published.join(", ")}`);
   }
-  const branch = git("rev-parse", "--abbrev-ref", "HEAD").replace(/[^\w.-]+/g, "-");
+  const branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").replace(/[^\w.-]+/g, "-");
   const stamp = new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-");
   const directory = join(root, CHANGES_DIRECTORY, target);
   const file = join(directory, `${branch}_${stamp}.json`);
   const body = {
     changes: [{ packageName: target, comment: message?.trim() ?? "", type }],
     packageName: target,
-    email: git("config", "user.email")
+    email: git(root, "config", "user.email")
   };
   mkdirSync(directory, { recursive: true });
   writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`, { flag: "wx" });

@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
@@ -6,11 +5,13 @@ import { parseArgs } from "node:util";
 
 import {
   CHANGES_DIRECTORY,
+  git,
   type PackageManifest,
   readJson,
   readPolicies,
   readProjects,
-  releaseErrors
+  releaseErrors,
+  repoRoot
 } from "./lib/workspace.ts";
 
 const USAGE = "usage: node scripts/check-release.ts <tag> [--repository owner/name] [--policy <name>] [--verify-git]";
@@ -29,8 +30,7 @@ if (values.help === true) {
   process.exit(0);
 }
 
-const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+const root = repoRoot();
 
 const tag = positionals[0] ?? process.env.RELEASE_TAG;
 const repository = values.repository ?? process.env.GITHUB_REPOSITORY ?? "";
@@ -66,20 +66,20 @@ try {
 const errors = releaseErrors({ tag, repository, policy, packages, pendingChangeFiles });
 
 if (values["verify-git"] === true) {
-  const head = git("rev-parse", "HEAD");
+  const head = git(root, "rev-parse", "HEAD");
   try {
-    const tagged = git("rev-parse", `refs/tags/${tag}^{commit}`);
+    const tagged = git(root, "rev-parse", `refs/tags/${tag}^{commit}`);
     if (tagged !== head) {
       errors.push(`HEAD ${head} is not the commit tagged ${tag} (${tagged})`);
     }
   } catch {
     errors.push(`tag ${tag} does not exist locally`);
   }
-  if (git("status", "--porcelain") !== "") {
+  if (git(root, "status", "--porcelain") !== "") {
     errors.push("worktree must be clean");
   }
   try {
-    git("merge-base", "--is-ancestor", "HEAD", "origin/main");
+    git(root, "merge-base", "--is-ancestor", "HEAD", "origin/main");
   } catch {
     errors.push("release commit must be on origin/main");
   }

@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@scope/example",
+      "comment": "Add jscpd duplicate detection and Knip unused-code gates.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@scope/example",
+  "email": "24316656+PerfectPan@users.noreply.github.com"
+}

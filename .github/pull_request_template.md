@@ -10,7 +10,7 @@
 
 <!-- Commands you ran and their results; logs or screenshots for behavior claims. Name skipped checks and why. -->
 
-- [ ] Aggregate gate (format, build, lint, typecheck, test): `npm run check`
+- [ ] Aggregate gate (format, build, lint, typecheck, test, duplicates, knip): `npm run check`
 - [ ] Repository checks: `gh repo-checks repository`
 - [ ] PR title and description: `gh repo-checks pr-title "<title>"`, `gh repo-checks pr-body <body-file>`
 - [ ] Change files for package changes: `npm run change:verify`

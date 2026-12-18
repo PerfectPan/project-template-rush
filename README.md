@@ -14,7 +14,7 @@ contribution workflow (Change Design Gate and Plans), review checks, Git hooks a
 | Monorepo | Rush 5.180.0, pnpm 12.8.1 (workspaces), pinned in `rush.json` |
 | Runtime | Node.js `^26.13.1` for development and CI; `.node-version` selects major 26. `engines` and Rush enforce the security floor (`>=26.13.1 <27`), and CI resolves the latest matching release |
 | Language | TypeScript 7.0.2, `tsconfig` extends `@perfectpan/lint-config/tsconfig/node.json` |
-| Toolchain | Vite+ (`vp`) 1.1.0 for build (`vp pack`), lint (`vp lint`), format (`vp fmt`) and tests (`vp test`); shared settings from [`@perfectpan/lint-config`](https://github.com/PerfectPan/lint-config) v0.7.1; type check stays `tsc` |
+| Toolchain | Vite+ (`vp`) 1.6.0 for build (`vp pack`), lint (`vp lint`), format (`vp fmt`) and tests (`vp test`); `jscpd` (exact duplicates) and `knip` (unused files, exports, dependencies); shared settings from [`@perfectpan/lint-config`](https://github.com/PerfectPan/lint-config) v0.9.1; type check stays `tsc` |
 | Tests | Vitest 5 bundled in Vite+; test files import from `vite-plus/test` |
 | Releases | Rush change files, lockstep version policy `main`, npm Trusted Publishing with provenance |
 
@@ -57,11 +57,12 @@ contribution workflow (Change Design Gate and Plans), review checks, Git hooks a
 
 ```text
 rush.json                     Rush projects and the Rush, pnpm and Node versions
-common/config/rush/           bulk commands, version policy, pnpm settings, lockfile
+knip.ts                       workspace-wide Knip configuration spreading @perfectpan/lint-config/knip
+common/config/rush/           bulk and global commands, version policy, pnpm settings, lockfile
 common/changes/               pending Rush change files, consumed by Version Packages
 common/scripts/               install-run-rush.js and friends (managed by Rush; do not edit)
 packages/example/             example public library: src, vp pack build to dist, vite-plus/test suite
-scripts/                      repo-scripts project (release-intent.ts, check-release.ts) and the template's shell checks
+scripts/                      repo-scripts project (release-intent.ts, check-release.ts, jscpd/knip scripts) and the template's shell checks
 .github/workflows/            ci.yml, review.yml, version-packages.yml, publish-npm.yml
 docs/development/release.md   release runbook
 ```
@@ -73,8 +74,10 @@ The root `package.json` is not a Rush project. Its scripts call `common/scripts/
 
 | Command | What it runs |
 | --- | --- |
-| `npm run check` | `format:check`, `build`, `lint`, `typecheck`, `test` (repository checks run in the Review workflow and the pre-commit hook) |
+| `npm run check` | `format:check`, `build`, `lint`, `typecheck`, `test`, `duplicates`, `knip`, `knip:production` (repository checks run in the Review workflow and the pre-commit hook) |
 | `npm run build` / `lint` / `typecheck` / `test` / `format` / `format:check` | the Rush bulk command of the same name in every project |
+| `npm run duplicates` / `duplicates:audit` | Rush global commands running `jscpd` across `packages` and `scripts` (zero-threshold exact gate, and audit report under `tmp/duplicates-audit`) |
+| `npm run knip` / `knip:production` | Rush global commands checking unused files, exports, and dependencies (default and production analysis) with `knip.ts` |
 | `npm run change` | `rush change`: record a release note for changed packages |
 | `npm run change:verify` | `rush change --verify` plus `scripts/release-intent.ts check` against `origin/main` |
 | `npm run version-packages` | `rush version --bump --version-policy main`, then `rush update` |
