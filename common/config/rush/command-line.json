@@ -30,6 +30,30 @@
       "name": "format:check",
       "summary": "Check formatting in every project with vp fmt.",
       "enableParallelism": true
+    },
+    {
+      "commandKind": "global",
+      "name": "duplicates",
+      "summary": "Fail on exact code duplicates across packages and scripts with jscpd.",
+      "shellCommand": "npm --prefix scripts run duplicates"
+    },
+    {
+      "commandKind": "global",
+      "name": "duplicates:audit",
+      "summary": "Report renamed and AST-similar duplicate candidates to tmp/duplicates-audit.",
+      "shellCommand": "npm --prefix scripts run duplicates:audit"
+    },
+    {
+      "commandKind": "global",
+      "name": "knip",
+      "summary": "Check for unused files, exports, and dependencies with Knip.",
+      "shellCommand": "npm --prefix scripts run knip"
+    },
+    {
+      "commandKind": "global",
+      "name": "knip:production",
+      "summary": "Check production code for unused files, exports, and dependencies with Knip.",
+      "shellCommand": "npm --prefix scripts run knip:production"
     }
   ]
 }

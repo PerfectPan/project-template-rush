@@ -27,7 +27,7 @@ node common/scripts/install-run-rush.js install
 # After adding or changing a dependency in any package.json:
 node common/scripts/install-run-rush.js update
 
-# Aggregate gate: format:check, build, lint, typecheck, test:
+# Aggregate gate: format:check, build, lint, typecheck, test, duplicates, knip, knip:production:
 npm run check
 
 # Individual gates (Rush bulk commands run in every project):
@@ -36,6 +36,12 @@ npm run build
 npm run lint          # vp lint: oxlint with type-aware rules and TypeScript diagnostics
 npm run typecheck
 npm run test
+
+# Workspace-wide gates (Rush global commands backed by scripts/package.json):
+npm run duplicates          # jscpd exact-duplicate gate (zero threshold)
+npm run duplicates:audit    # renamed/AST-similar duplicate audit written to tmp/duplicates-audit
+npm run knip                # unused files, exports, and dependencies (default analysis)
+npm run knip:production     # unused files, exports, and dependencies (production analysis)
 
 # Record a release note for changed packages, then verify one exists (CI runs the verify step on PRs):
 npm run change
@@ -56,8 +62,11 @@ gh repo-checks protect --repo OWNER/REPO
 
 Rush projects are listed in `rush.json`. Publishable packages live under `packages/` and join the `main` version
 policy; `scripts/` is the private `repo-scripts` project for repository automation written in TypeScript and run
-directly by Node. Every project defines the `build`, `lint`, `typecheck`, `test`, `format` and `format:check`
-scripts that the Rush bulk commands call. `docs/development/release.md` is the release runbook.
+directly by Node, and also hosts the workspace-wide `jscpd` and `knip` devDependencies and scripts. Every project
+defines the `build`, `lint`, `typecheck`, `test`, `format` and `format:check` scripts that the Rush bulk commands
+call; `duplicates`, `duplicates:audit`, `knip` and `knip:production` are Rush global commands in
+`common/config/rush/command-line.json` that run against the repository root. `docs/development/release.md` is the
+release runbook.
 
 Do not claim implementation work is complete until the relevant commands pass, or until skipped commands are explained with concrete blockers.
 

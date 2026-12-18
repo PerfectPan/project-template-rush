@@ -56,8 +56,14 @@ identical across packages.
 # Local Git hooks:
 ./scripts/install-git-hooks.sh
 
-# Aggregate gate: format:check, build, lint, typecheck, test, repository checks:
+# Aggregate gate: format:check, build, lint, typecheck, test, duplicates, knip, knip:production:
 npm run check
+
+# Workspace-wide duplicate and unused-code checks (included in npm run check, plus the non-blocking audit):
+npm run duplicates
+npm run duplicates:audit
+npm run knip
+npm run knip:production
 
 # Change files for package changes (compares with origin/main; CI runs it on Ready PRs):
 npm run change:verify

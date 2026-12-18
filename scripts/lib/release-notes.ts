@@ -15,7 +15,7 @@ export const TRUNCATION_NOTICE =
   "_The remaining release notes exceed the pull request body limit; read them in each package's `CHANGELOG.md`._";
 
 /** Stay safely below GitHub's 65,536-character pull request body limit. */
-export const PR_BODY_CAP = 60_000;
+const PR_BODY_CAP = 60_000;
 
 export interface ReleaseNotesEntry {
   name: string;
@@ -31,7 +31,7 @@ const RUSH_DATE_LINE = /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:
  * The lines after `## <version>` up to the next `## ` heading, without the generated date line and the surrounding
  * blank lines. `### ` subheadings do not end a section. Returns undefined when the changelog has no such heading.
  */
-export function changelogSection(changelog: string, version: string): string | undefined {
+function changelogSection(changelog: string, version: string): string | undefined {
   const lines = changelog.split("\n");
   const start = lines.indexOf(`## ${version}`);
   if (start === -1) {
