@@ -6,8 +6,8 @@
   // runs `rush update`, pushes the refreshed shrinkwrap to the branch, and re-dispatches CI on the
   // new commit.
   "extends": [
-    "github>PerfectPan/renovate-config",
-    "github>PerfectPan/renovate-config:vite-plus-manual"
+    "github>PerfectPan/lint-config//renovate/default",
+    "github>PerfectPan/lint-config//renovate/vite-plus-manual"
   ],
   // Include custom.regex explicitly because enabledManagers replaces the base preset's array.
   "enabledManagers": ["npm", "github-actions", "custom.regex"],
