@@ -95,6 +95,50 @@ export interface ReleaseInput {
   pendingChangeFiles: string[];
 }
 
+function policyTagErrors(policy: VersionPolicy, tag: string | undefined): string[] {
+  if (policy.definitionName === "lockStepVersion") {
+    const errors: string[] = [];
+    const version = policy.version ?? "";
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      errors.push(`policy ${policy.policyName} version must be a stable x.y.z release, got "${version}"`);
+    }
+    if (tag !== `v${version}`) {
+      errors.push(`release tag ${tag ?? "(missing)"} does not match policy version v${version}`);
+    }
+    return errors;
+  }
+  return tag === undefined || tag.length === 0 ? ["release tag is required"] : [];
+}
+
+function packageManifestErrors(
+  { project, manifest }: ReleaseInput["packages"][number],
+  policy: VersionPolicy,
+  repository: string
+): string[] {
+  const errors: string[] = [];
+  const name = project.packageName;
+  if (manifest.name !== name) {
+    errors.push(`${project.projectFolder}/package.json name must be ${name}`);
+  }
+  if (manifest.private === true) {
+    errors.push(`${name} is private but belongs to a version policy`);
+  }
+  if (policy.definitionName === "lockStepVersion" && manifest.version !== policy.version) {
+    errors.push(`${name} version ${manifest.version ?? "(missing)"} does not match policy version ${policy.version}`);
+  }
+  if (manifest.publishConfig?.access !== "public") {
+    errors.push(`${name} publishConfig.access must be "public"`);
+  }
+  if (!Array.isArray(manifest.files) || manifest.files.length === 0) {
+    errors.push(`${name} must list published files in "files"`);
+  }
+  // npm provenance rejects a package whose repository does not match the workflow's repository.
+  if (!identifiesRepository(repositoryUrl(manifest), repository)) {
+    errors.push(`${name} repository.url must identify github.com/${repository}`);
+  }
+  return errors;
+}
+
 /** Returns every reason the release cannot be published; an empty list means the release set is valid. */
 export function releaseErrors({ tag, repository, policy, packages, pendingChangeFiles }: ReleaseInput): string[] {
   const errors: string[] = [];
@@ -104,42 +148,10 @@ export function releaseErrors({ tag, repository, policy, packages, pendingChange
   if (packages.length === 0) {
     errors.push(`version policy ${policy.policyName} has no projects`);
   }
-
-  if (policy.definitionName === "lockStepVersion") {
-    const version = policy.version ?? "";
-    if (!/^\d+\.\d+\.\d+$/.test(version)) {
-      errors.push(`policy ${policy.policyName} version must be a stable x.y.z release, got "${version}"`);
-    }
-    if (tag !== `v${version}`) {
-      errors.push(`release tag ${tag ?? "(missing)"} does not match policy version v${version}`);
-    }
-  } else if (tag === undefined || tag.length === 0) {
-    errors.push("release tag is required");
+  errors.push(...policyTagErrors(policy, tag));
+  for (const entry of packages) {
+    errors.push(...packageManifestErrors(entry, policy, repository));
   }
-
-  for (const { project, manifest } of packages) {
-    const name = project.packageName;
-    if (manifest.name !== name) {
-      errors.push(`${project.projectFolder}/package.json name must be ${name}`);
-    }
-    if (manifest.private === true) {
-      errors.push(`${name} is private but belongs to a version policy`);
-    }
-    if (policy.definitionName === "lockStepVersion" && manifest.version !== policy.version) {
-      errors.push(`${name} version ${manifest.version ?? "(missing)"} does not match policy version ${policy.version}`);
-    }
-    if (manifest.publishConfig?.access !== "public") {
-      errors.push(`${name} publishConfig.access must be "public"`);
-    }
-    if (!Array.isArray(manifest.files) || manifest.files.length === 0) {
-      errors.push(`${name} must list published files in "files"`);
-    }
-    // npm provenance rejects a package whose repository does not match the workflow's repository.
-    if (!identifiesRepository(repositoryUrl(manifest), repository)) {
-      errors.push(`${name} repository.url must identify github.com/${repository}`);
-    }
-  }
-
   if (pendingChangeFiles.length > 0) {
     errors.push(`unreleased change files remain; run Version Packages first: ${pendingChangeFiles.join(", ")}`);
   }
