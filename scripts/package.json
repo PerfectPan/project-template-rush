@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@perfectpan/lint-config": "github:PerfectPan/lint-config#v0.12.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.5",
     "jscpd": "5.4.3",
     "knip": "6.56.2",
     "typescript": "7.0.2",
