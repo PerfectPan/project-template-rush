@@ -154,7 +154,7 @@ Maintain the repository around real responsibilities:
 - UI, CLI, or API entrypoints translate user or protocol input into application calls.
 - Test fixtures and helpers belong near the tests or in clearly named test-support areas.
 
-For JavaScript or TypeScript projects, take shared lint, format, and `tsconfig` rules from the `PerfectPan/lint-config` repository instead of copying them; see its README. Project `vite.config.ts` files must not relax shared `@perfectpan/lint-config/vite-plus` rules, raise limits, or add overrides or extra top-level lint keys (`scripts/vite-config-policy.test.ts` enforces this). Other stacks choose their own tooling.
+For JavaScript or TypeScript projects, take shared lint, format, and `tsconfig` rules from the `PerfectPan/lint-config` repository instead of copying them; see its README. Project `vite.config.ts` files must not relax shared `@perfectpan/lint-config/vite-plus` rules, raise limits, or add unapproved overrides, and the repository must not add standalone lint/format configs or unlisted alternate `vite.config.*` files (`scripts/vite-config-policy.test.ts` enforces this via `@perfectpan/lint-config/vite-config-policy`). Other stacks choose their own tooling.
 
 Avoid splitting code only to satisfy a mechanical one-export rule. Split when a file mixes responsibilities, a component or service needs independent testing, a boundary becomes reusable, or a change would otherwise make review harder. When adding a top-level directory or durable module boundary, document the reason in the PR/MR and record the technical choice in a Plan when the structure affects long-term integration.
 
