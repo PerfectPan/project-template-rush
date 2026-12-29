@@ -6,8 +6,7 @@ import { parseArgs } from "node:util";
 import {
   CHANGES_DIRECTORY,
   git,
-  type PackageManifest,
-  readJson,
+  readManifest,
   readPolicies,
   readProjects,
   releaseErrors,
@@ -49,7 +48,7 @@ const packages = readProjects(root)
   .filter((project) => project.versionPolicyName === policy.policyName)
   .map((project) => ({
     project,
-    manifest: readJson<PackageManifest>(root, join(project.projectFolder, "package.json"))
+    manifest: readManifest(root, join(project.projectFolder, "package.json"))
   }));
 
 let pendingChangeFiles: string[] = [];
@@ -58,7 +57,7 @@ try {
     .filter((path) => path.endsWith(".json"))
     .sort();
 } catch (error) {
-  if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+  if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") {
     throw error;
   }
 }

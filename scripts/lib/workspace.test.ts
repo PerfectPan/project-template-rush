@@ -1,6 +1,18 @@
-import { describe, expect, it } from "vite-plus/test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 
-import { isShippedChange, type ReleaseInput, releaseErrors, type RushProject } from "./workspace.ts";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+
+import {
+  isShippedChange,
+  readManifest,
+  readPolicies,
+  readProjects,
+  type ReleaseInput,
+  releaseErrors,
+  type RushProject
+} from "./workspace.ts";
 
 const projects: RushProject[] = [
   { packageName: "@scope/lib", projectFolder: "packages/lib", versionPolicyName: "main" },
@@ -71,5 +83,84 @@ describe("releaseErrors", () => {
       "@scope/lib repository.url must identify github.com/owner/repo",
       "unreleased change files remain; run Version Packages first: @scope/lib/x.json"
     ]);
+  });
+});
+
+describe("workspace JSON readers", () => {
+  const roots: string[] = [];
+
+  function writeFixture(root: string, relativePath: string, value: unknown): void {
+    const target = join(root, relativePath);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, JSON.stringify(value));
+  }
+
+  function makeRoot(): string {
+    const root = mkdtempSync(join(tmpdir(), "workspace-test-"));
+    roots.push(root);
+    return root;
+  }
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("parses valid rush.json projects and rejects invalid shapes", () => {
+    const root = makeRoot();
+    writeFixture(root, "rush.json", {
+      rushVersion: "5.180.0",
+      projects: [
+        { packageName: "@scope/lib", projectFolder: "packages/lib", versionPolicyName: "main", extra: true },
+        { packageName: "repo-scripts", projectFolder: "scripts", shouldPublish: false }
+      ]
+    });
+    expect(readProjects(root)).toEqual(projects);
+
+    writeFixture(root, "rush.json", { projects: [{ packageName: "@scope/lib", projectFolder: 42 }] });
+    expect(() => readProjects(root)).toThrow(/projectFolder/);
+  });
+
+  it("parses valid version policies and rejects invalid definitionName", () => {
+    const root = makeRoot();
+    writeFixture(root, "common/config/rush/version-policies.json", [
+      { policyName: "main", definitionName: "lockStepVersion", version: "1.2.3", nextBump: "patch" }
+    ]);
+    expect(readPolicies(root)).toEqual([{ policyName: "main", definitionName: "lockStepVersion", version: "1.2.3" }]);
+
+    writeFixture(root, "common/config/rush/version-policies.json", [
+      { policyName: "main", definitionName: "unknownPolicy" }
+    ]);
+    expect(() => readPolicies(root)).toThrow(/definitionName/);
+  });
+
+  it("parses valid manifests and rejects malformed fields", () => {
+    const root = makeRoot();
+    writeFixture(root, "packages/lib/package.json", {
+      name: "@scope/lib",
+      version: "1.2.3",
+      private: false,
+      files: ["dist"],
+      publishConfig: { access: "public" },
+      repository: { url: "git+https://github.com/owner/repo.git", type: "git" },
+      scripts: { build: "tsc" }
+    });
+    expect(readManifest(root, "packages/lib/package.json")).toEqual({
+      name: "@scope/lib",
+      version: "1.2.3",
+      private: false,
+      files: ["dist"],
+      publishConfig: { access: "public" },
+      repository: { url: "git+https://github.com/owner/repo.git" }
+    });
+
+    writeFixture(root, "packages/lib/package.json", { repository: "https://github.com/owner/repo" });
+    expect(readManifest(root, "packages/lib/package.json")).toEqual({
+      repository: "https://github.com/owner/repo"
+    });
+
+    writeFixture(root, "packages/lib/package.json", { files: ["dist", 123] });
+    expect(() => readManifest(root, "packages/lib/package.json")).toThrow(/files/);
   });
 });

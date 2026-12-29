@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import * as z from "zod/mini";
+
 // Rush accepts comments in its JSON files; these scripts use JSON.parse, so keep rush.json and
 // version-policies.json free of comments.
 const LOCKFILE = "common/config/rush/pnpm-lock.yaml";
@@ -37,16 +39,48 @@ export function git(root: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 }
 
-export function readJson<T>(root: string, path: string): T {
-  return JSON.parse(readFileSync(join(root, path), "utf8")) as T;
+const rushProjectSchema = z.object({
+  packageName: z.string(),
+  projectFolder: z.string(),
+  versionPolicyName: z.optional(z.string()),
+  shouldPublish: z.optional(z.boolean())
+});
+
+const rushConfigSchema = z.object({
+  projects: z.array(rushProjectSchema)
+});
+
+const versionPolicySchema = z.object({
+  policyName: z.string(),
+  definitionName: z.enum(["lockStepVersion", "individualVersion"]),
+  version: z.optional(z.string())
+});
+
+const versionPoliciesSchema = z.array(versionPolicySchema);
+
+const packageManifestSchema = z.object({
+  name: z.optional(z.string()),
+  version: z.optional(z.string()),
+  private: z.optional(z.boolean()),
+  files: z.optional(z.array(z.string())),
+  publishConfig: z.optional(z.object({ access: z.optional(z.string()) })),
+  repository: z.optional(z.union([z.string(), z.object({ url: z.optional(z.string()) })]))
+});
+
+function readJson(root: string, path: string): unknown {
+  return JSON.parse(readFileSync(join(root, path), "utf8"));
 }
 
 export function readProjects(root: string): RushProject[] {
-  return readJson<{ projects: RushProject[] }>(root, "rush.json").projects;
+  return rushConfigSchema.parse(readJson(root, "rush.json")).projects;
 }
 
 export function readPolicies(root: string): VersionPolicy[] {
-  return readJson<VersionPolicy[]>(root, "common/config/rush/version-policies.json");
+  return versionPoliciesSchema.parse(readJson(root, "common/config/rush/version-policies.json"));
+}
+
+export function readManifest(root: string, path: string): PackageManifest {
+  return packageManifestSchema.parse(readJson(root, path));
 }
 
 /** Rush publishes a project that has a version policy or sets `shouldPublish`. */
